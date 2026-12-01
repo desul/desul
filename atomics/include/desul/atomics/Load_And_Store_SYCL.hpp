@@ -30,6 +30,7 @@ void device_atomic_store(T* ptr, T val, MemoryOrder, MemoryScope scope) {
         reinterpret_cast<unsigned long long&>(*ptr));
     ref.store(reinterpret_cast<unsigned long long&>(val));
   } else {
+#ifdef SYCL_EXT_ONEAPI_FREE_FUNCTION_QUERIES
     // This is a way to avoid deadlock in a subgroup
     int done = 0;
 #if defined(__INTEL_LLVM_COMPILER) && __INTEL_LLVM_COMPILER >= 20250000
@@ -54,6 +55,9 @@ void device_atomic_store(T* ptr, T val, MemoryOrder, MemoryScope scope) {
       }
       done_active = group_ballot(sg, done);
     }
+#else
+    assert(false);
+#endif
   }
 }
 
@@ -74,8 +78,9 @@ T device_atomic_load(const T* ptr, MemoryOrder, MemoryScope scope) {
     auto sycl_return = ref.load();
     return reinterpret_cast<T&>(sycl_return);
   } else {
-    // This is a way to avoid deadlock in a subgroup
     T ret;
+#ifdef SYCL_EXT_ONEAPI_FREE_FUNCTION_QUERIES
+    // This is a way to avoid deadlock in a subgroup
     int done = 0;
 #if defined(__INTEL_LLVM_COMPILER) && __INTEL_LLVM_COMPILER >= 20250000
     auto sg = sycl::ext::oneapi::this_work_item::get_sub_group();
@@ -99,6 +104,9 @@ T device_atomic_load(const T* ptr, MemoryOrder, MemoryScope scope) {
       }
       done_active = group_ballot(sg, done);
     }
+#else
+    assert(false);
+#endif
     return ret;
   }
 }
