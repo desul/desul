@@ -29,9 +29,9 @@ T device_atomic_fetch_oper(const Oper& op,
                            dont_deduce_this_parameter_t<const T> val,
                            MemoryOrder /*order*/,
                            MemoryScope scope) {
+  // This is a way to avoid deadlock in a subgroup
   T return_val{};
 #ifdef SYCL_EXT_ONEAPI_FREE_FUNCTION_QUERIES
-  // This is a way to avoid deadlock in a subgroup
   int done = 0;
 #if defined(__INTEL_LLVM_COMPILER) && __INTEL_LLVM_COMPILER >= 20250000
   auto sg = sycl::ext::oneapi::this_work_item::get_sub_group();
