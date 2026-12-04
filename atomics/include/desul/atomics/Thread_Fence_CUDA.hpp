@@ -9,27 +9,33 @@ SPDX-License-Identifier: (BSD-3-Clause)
 #ifndef DESUL_ATOMICS_THREAD_FENCE_CUDA_HPP_
 #define DESUL_ATOMICS_THREAD_FENCE_CUDA_HPP_
 
+#include <cuda/atomic>
 #include <desul/atomics/Common.hpp>
 
 namespace desul {
 namespace Impl {
 
 // clang-format off
-inline __device__ void device_atomic_thread_fence(MemoryOrderRelease, MemoryScopeDevice) { __threadfence();        }
-inline __device__ void device_atomic_thread_fence(MemoryOrderAcquire, MemoryScopeDevice) { __threadfence();        }
-inline __device__ void device_atomic_thread_fence(MemoryOrderAcqRel , MemoryScopeDevice) { __threadfence();        }
-inline __device__ void device_atomic_thread_fence(MemoryOrderSeqCst , MemoryScopeDevice) { __threadfence();        }
-inline __device__ void device_atomic_thread_fence(MemoryOrderRelease, MemoryScopeCore  ) { __threadfence_block();  }
-inline __device__ void device_atomic_thread_fence(MemoryOrderAcquire, MemoryScopeCore  ) { __threadfence_block();  }
-inline __device__ void device_atomic_thread_fence(MemoryOrderAcqRel , MemoryScopeCore  ) { __threadfence_block();  }
-inline __device__ void device_atomic_thread_fence(MemoryOrderSeqCst , MemoryScopeCore  ) { __threadfence_block();  }
+template <class MemoryOrder> struct CUDAMemoryOrder;
+template <> struct CUDAMemoryOrder<MemoryOrderRelaxed> { static constexpr cuda::memory_order value = cuda::memory_order_relaxed; };
+template <> struct CUDAMemoryOrder<MemoryOrderAcquire> { static constexpr cuda::memory_order value = cuda::memory_order_acquire; };
+template <> struct CUDAMemoryOrder<MemoryOrderRelease> { static constexpr cuda::memory_order value = cuda::memory_order_release; };
+template <> struct CUDAMemoryOrder<MemoryOrderAcqRel> { static constexpr cuda::memory_order value = cuda::memory_order_acq_rel; };
+template <> struct CUDAMemoryOrder<MemoryOrderSeqCst> { static constexpr cuda::memory_order value = cuda::memory_order_seq_cst; };
+
+template <class MemoryScope> struct CUDAMemoryScope;
+template <> struct CUDAMemoryScope<MemoryScopeCore> { static constexpr cuda::thread_scope value = cuda::thread_scope_block; };
+template <> struct CUDAMemoryScope<MemoryScopeDevice> { static constexpr cuda::thread_scope value = cuda::thread_scope_device; };
 #ifndef DESUL_CUDA_ARCH_IS_PRE_PASCAL
-inline __device__ void device_atomic_thread_fence(MemoryOrderRelease, MemoryScopeNode  ) { __threadfence_system(); }
-inline __device__ void device_atomic_thread_fence(MemoryOrderAcquire, MemoryScopeNode  ) { __threadfence_system(); }
-inline __device__ void device_atomic_thread_fence(MemoryOrderAcqRel , MemoryScopeNode  ) { __threadfence_system(); }
-inline __device__ void device_atomic_thread_fence(MemoryOrderSeqCst , MemoryScopeNode  ) { __threadfence_system(); }
+template <> struct CUDAMemoryScope<MemoryScopeNode> { static constexpr cuda::thread_scope value = cuda::thread_scope_system; };
 #endif
 // clang-format on
+
+template <class MemoryOrder, class MemoryScope>
+inline __device__ void device_atomic_thread_fence(MemoryOrder, MemoryScope) {
+  cuda::atomic_thread_fence(CUDAMemoryOrder<MemoryOrder>::value,
+                            CUDAMemoryScope<MemoryScope>::value);
+}
 
 }  // namespace Impl
 }  // namespace desul
