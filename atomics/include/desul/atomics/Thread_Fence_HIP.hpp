@@ -14,20 +14,30 @@ SPDX-License-Identifier: (BSD-3-Clause)
 namespace desul {
 namespace Impl {
 
-// clang-format off
-inline __device__ void device_atomic_thread_fence(MemoryOrderRelease, MemoryScopeDevice) { __threadfence();        }
-inline __device__ void device_atomic_thread_fence(MemoryOrderAcquire, MemoryScopeDevice) { __threadfence();        }
-inline __device__ void device_atomic_thread_fence(MemoryOrderAcqRel , MemoryScopeDevice) { __threadfence();        }
-inline __device__ void device_atomic_thread_fence(MemoryOrderSeqCst , MemoryScopeDevice) { __threadfence();        }
-inline __device__ void device_atomic_thread_fence(MemoryOrderRelease, MemoryScopeCore  ) { __threadfence_block();  }
-inline __device__ void device_atomic_thread_fence(MemoryOrderAcquire, MemoryScopeCore  ) { __threadfence_block();  }
-inline __device__ void device_atomic_thread_fence(MemoryOrderAcqRel , MemoryScopeCore  ) { __threadfence_block();  }
-inline __device__ void device_atomic_thread_fence(MemoryOrderSeqCst , MemoryScopeCore  ) { __threadfence_block();  }
-inline __device__ void device_atomic_thread_fence(MemoryOrderRelease, MemoryScopeNode  ) { __threadfence_system(); }
-inline __device__ void device_atomic_thread_fence(MemoryOrderAcquire, MemoryScopeNode  ) { __threadfence_system(); }
-inline __device__ void device_atomic_thread_fence(MemoryOrderAcqRel , MemoryScopeNode  ) { __threadfence_system(); }
-inline __device__ void device_atomic_thread_fence(MemoryOrderSeqCst , MemoryScopeNode  ) { __threadfence_system(); }
-// clang-format on
+#define DESUL_HIP_FENCE(OrderType, OrderValue, ScopeType, ScopeValue)       \
+  inline __device__ void device_atomic_thread_fence(OrderType, ScopeType) { \
+    __builtin_amdgcn_fence(OrderValue, ScopeValue);                         \
+  }
+
+#define DESUL_HIP_FENCE_ORDERS(ScopeType, ScopeValue)                          \
+  DESUL_HIP_FENCE(MemoryOrderAcquire, __ATOMIC_ACQUIRE, ScopeType, ScopeValue) \
+  DESUL_HIP_FENCE(MemoryOrderRelease, __ATOMIC_RELEASE, ScopeType, ScopeValue) \
+  DESUL_HIP_FENCE(MemoryOrderAcqRel, __ATOMIC_ACQ_REL, ScopeType, ScopeValue)  \
+  DESUL_HIP_FENCE(MemoryOrderSeqCst, __ATOMIC_SEQ_CST, ScopeType, ScopeValue)
+
+DESUL_HIP_FENCE_ORDERS(MemoryScopeCore, "workgroup")
+DESUL_HIP_FENCE_ORDERS(MemoryScopeDevice, "agent")
+DESUL_HIP_FENCE_ORDERS(MemoryScopeNode, "system")
+
+#undef DESUL_HIP_FENCE_ORDERS
+#undef DESUL_HIP_FENCE
+
+inline __device__ void device_atomic_thread_fence(MemoryOrderRelaxed, MemoryScopeCore) {
+}
+inline __device__ void device_atomic_thread_fence(MemoryOrderRelaxed,
+                                                  MemoryScopeDevice) {}
+inline __device__ void device_atomic_thread_fence(MemoryOrderRelaxed, MemoryScopeNode) {
+}
 
 }  // namespace Impl
 }  // namespace desul
