@@ -23,6 +23,7 @@ if(DESUL_ENABLE_TESTS)
     complexfloat
     double
     float
+    hostthreads
     int
     longint
     longlongint

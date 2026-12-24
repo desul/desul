@@ -19,8 +19,6 @@ SPDX-License-Identifier: (BSD-3-Clause)
 namespace desul {
 namespace Impl {
 
-#ifdef __NVCOMPILER
-
 // `if(acc_on_device(...))` doesn't work like `if constexpr`; you
 // can't put `static_assert(false)` inside it.  One way to trigger a
 // build-time error inside `if(acc_on_device(...))` is to call a
@@ -36,6 +34,8 @@ void device_atomic_exchange_for_non_arithmetic_types_is_unsupported_in_OpenACC_b
 
 #pragma acc routine seq
 void device_atomic_compare_exchange_is_unsupported_in_OpenACC_backend();
+
+#ifdef __NVCOMPILER
 
 #pragma acc routine seq
 template <class T, class MemoryOrder, class MemoryScope>
