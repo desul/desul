@@ -122,4 +122,23 @@ TYPED_TEST(HostThreads, mul) {
   }
 }
 
+// The threads work in pairs. Each one stores its progress, then loads the one of its
+// partner. With the fence between the two, at least one thread of the pair sees that
+// the other has reached the same iteration.
+TEST(HostThreads, thread_fence) {
+  int progress[num_threads] = {};
+  std::vector<char> seen[num_threads];
+  for (auto& s : seen) s.resize(num_iterations);
+  run_on_threads([&](int t, int i) {
+    desul::atomic_store(&progress[t], i + 1, order, scope);
+    desul::atomic_thread_fence(desul::MemoryOrderSeqCst(), scope);
+    seen[t][i] = desul::atomic_load(&progress[t ^ 1], order, scope) > i;
+  });
+  int errors = 0;
+  for (int t = 0; t < num_threads; t += 2) {
+    for (int i = 0; i < num_iterations; ++i) errors += !seen[t][i] && !seen[t + 1][i];
+  }
+  EXPECT_EQ(errors, 0);
+}
+
 }  // namespace Test
