@@ -23,11 +23,13 @@ if(DESUL_ENABLE_TESTS)
     complexfloat
     double
     float
+    hostthreads
     int
     longint
     longlongint
     unsignedint
-    unsignedlongint)
+    unsignedlongint
+    unsignedlonglongint)
     blt_add_executable(
       NAME
       ${T}_unit_test

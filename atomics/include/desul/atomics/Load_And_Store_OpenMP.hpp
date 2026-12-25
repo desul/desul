@@ -12,6 +12,7 @@ SPDX-License-Identifier: (BSD-3-Clause)
 #include <desul/atomics/Compare_Exchange_OpenMP.hpp>
 #include <desul/atomics/Lock_Free_Types_OpenMP.hpp>
 #include <desul/atomics/Macros.hpp>
+#include <desul/atomics/Operator_Function_Objects.hpp>
 
 namespace desul {
 namespace Impl {
